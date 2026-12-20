@@ -141,7 +141,8 @@ and work from the repository root regardless of the caller's directory.
 | `dist` | Build the native release folder, ZIP archive and `.zip.sha256` checksum under `dist/`. |
 | `test [flags]` | Run tests with optional Go test flags. |
 | `vet [flags]` | Run `go vet`. |
-| `check` | Vet, build, optional lint, race tests and project checks. |
+| `lint` | Run the pinned golangci-lint configuration. |
+| `check` | Vet, build, lint, race tests and project checks. |
 | `fmt [fix]` | List formatting changes, or apply them with `fix`. |
 | `vuln` | Run an installed `govulncheck`; print installation instructions if absent. |
 | `clean` | Remove generated root application executables, leaving `dist/` and user data. |
@@ -162,7 +163,8 @@ build.cmd check
 
 For Bash, replace `build.cmd` with `bash build.sh`. `build.cmd readme`
 regenerates the README from its template. Race tests require a C compiler.
-Lint is skipped with a message when `golangci-lint` is unavailable.
+Install the required linter with `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2`.
+Run `build.cmd lint` for static analysis alone. Missing tooling or a different linter version fails the check.
 
 `dist` packages the current checkout for the host OS and architecture, including
 launchers, documentation, assets and example configuration. It creates

@@ -43,7 +43,8 @@ Usage: build.cmd [command] [args]  |  bash build.sh [command] [args]
   dist                   Build a native release folder, ZIP and SHA-256 checksum
   test [flags]           Run tests, forwarding Go test flags
   vet [flags]            Run go vet
-  check                  Vet, build, optional lint, race tests and project checks
+  lint                   Run golangci-lint for all packages
+  check                  Vet, build, lint, race tests and project checks
   vuln                   Scan dependencies with installed govulncheck
   fmt [fix]              List formatting changes, or apply them
   readme                 Regenerate the README (where supported)
@@ -67,10 +68,10 @@ func run(ctx context.Context, args []string) error {
 		help()
 		return nil
 	}
-	if !slices.Contains([]string{"build", "run", "dist", "test", "vet", "check", "fmt", "readme", "clean", "vuln"}, mode) {
+	if !slices.Contains([]string{"build", "run", "dist", "test", "vet", "lint", "check", "fmt", "readme", "clean", "vuln"}, mode) {
 		return fmt.Errorf("main: unknown command %q; use build.cmd help or bash build.sh help", mode)
 	}
-	if slices.Contains([]string{"build", "dist", "check", "readme", "clean"}, mode) && len(args) != 0 {
+	if slices.Contains([]string{"build", "dist", "lint", "check", "readme", "clean"}, mode) && len(args) != 0 {
 		return fmt.Errorf("main: %s takes no arguments", mode)
 	}
 	root, err := os.Getwd()
@@ -111,6 +112,8 @@ func run(ctx context.Context, args []string) error {
 	case "vet":
 		vetArgs := append([]string{"vet", "./..."}, args...)
 		return command(ctx, nil, "go", vetArgs...)
+	case "lint":
+		return lintRun(ctx)
 	case "check":
 		return check(ctx)
 	case "fmt":
@@ -204,6 +207,30 @@ func tests(ctx context.Context, args ...string) error {
 	return command(ctx, nil, "go", append([]string{"test"}, args...)...)
 }
 
+func lintRun(ctx context.Context) error {
+	const version = "2.12.2"
+	const install = "go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v" + version
+
+	binary, err := exec.LookPath("golangci-lint")
+	if err != nil {
+		return fmt.Errorf("main: golangci-lint is missing; install with %s", install)
+	}
+
+	output, err := exec.CommandContext(ctx, binary, "version", "--short").Output()
+	if err != nil {
+		return fmt.Errorf("main: checking golangci-lint version: %w", err)
+	}
+	if strings.TrimSpace(string(output)) != version {
+		return fmt.Errorf("main: golangci-lint requires version %s; install with %s", version, install)
+	}
+
+	err = command(ctx, nil, binary, "config", "verify")
+	if err != nil {
+		return err
+	}
+	return command(ctx, nil, binary, "run", "--allow-serial-runners", "./...")
+}
+
 func check(ctx context.Context) error {
 	fmt.Println("[1/4] Vet")
 	err := command(ctx, nil, "go", "vet", "./...")
@@ -216,14 +243,9 @@ func check(ctx context.Context) error {
 		return err
 	}
 	fmt.Println("[3/4] Lint")
-	_, err = exec.LookPath("golangci-lint")
-	if err == nil {
-		err = command(ctx, nil, "golangci-lint", "run", "--allow-serial-runners", "./...")
-		if err != nil {
-			return err
-		}
-	} else {
-		fmt.Println("SKIP: golangci-lint is not installed; CI still runs it.")
+	err = lintRun(ctx)
+	if err != nil {
+		return err
 	}
 	fmt.Println("[4/4] Race tests, including convention checks (requires a C compiler)")
 	err = tests(ctx, "-race", "./...", "-count=1", "-timeout=300s")

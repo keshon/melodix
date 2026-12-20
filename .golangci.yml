@@ -1,13 +1,19 @@
-# Curated, minimal linter set — every enabled linter passes clean, so a finding
+# Curated, minimal linter set — every unexcluded finding
 # always means something. revive's exported-docs rule is deliberately off:
 # pkg/music (the library surface) is documented by hand; internal/ favors
 # self-explanatory names over comment ceremony.
 version: "2"
 
+run:
+  timeout: 10m
+
 linters:
   default: none
   enable:
     - errcheck
+    - bodyclose
+    - noctx
+    - rowserrcheck
     - errorlint
     - exhaustive
     - govet
@@ -50,9 +56,54 @@ linters:
         - fmt.Fprintln
   exclusions:
     rules:
-      - path: _test\.go
+      # Test fixtures may use synthetic context and transfer body ownership.
+      - path: _test\.go$
         linters:
           - errcheck
+          - bodyclose
+          - noctx
+
+      # Existing context debt. Match each statement and remove the exclusion
+      # when its caller supplies the correct cancellation lifetime.
+      - path: "^pkg/music/parsers/ffmpeg/pcm\\.go$"
+        linters: [noctx]
+        source: "^\\s*cmd := exec\\.Command\\(FFmpegPath, args\\.\\.\\.\\)\\s*$"
+      - path: "^pkg/music/parsers/ytdlp/link\\.go$"
+        linters: [noctx]
+        source: "^\\s*output, err := runJSON\\(exec\\.Command\\(YtdlpPath, args\\(\"-j\", \"-f\", audioFormatSelector, track\\.URL\\)\\.\\.\\.\\), \"get url\"\\)\\s*$"
+      - path: "^pkg/music/parsers/ytdlp/pipe\\.go$"
+        linters: [noctx]
+        source: "^\\s*output, err := runJSON\\(exec\\.Command\\(YtdlpPath, args\\(\"-j\", \"-f\", audioFormatSelector, track\\.URL\\)\\.\\.\\.\\), \"get json\"\\)\\s*$"
+      - path: "^pkg/music/parsers/ytdlp/pipe\\.go$"
+        linters: [noctx]
+        source: "^\\s*ytdlp := exec\\.Command\\(YtdlpPath, args\\(\"-o\", \"-\", \"-f\", audioFormatSelector, track\\.URL\\)\\.\\.\\.\\)\\s*$"
+      - path: "^pkg/music/parsers/ytnative/chunked\\.go$"
+        linters: [noctx]
+        source: "^\\s*req, err := http\\.NewRequest\\(http\\.MethodGet, url, nil\\)\\s*$"
+      - path: "^pkg/music/parsers/ytnative/innertube\\.go$"
+        linters: [noctx]
+        source: "^\\s*req, err := http\\.NewRequest\\(http\\.MethodPost, endpoint, bytes\\.NewReader\\(body\\)\\)\\s*$"
+      - path: "^pkg/music/parsers/ytnative/resume\\.go$"
+        linters: [noctx]
+        source: "^\\s*req, err := http\\.NewRequest\\(http\\.MethodGet, b\\.url, nil\\)\\s*$"
+      - path: "^pkg/music/parsers/ytnative/visitor\\.go$"
+        linters: [noctx]
+        source: "^\\s*req, err := http\\.NewRequest\\(http\\.MethodGet, homeEndpoint, nil\\)\\s*$"
+      - path: "^pkg/music/soundcloudapi/client\\.go$"
+        linters: [noctx]
+        source: "^\\s*resp, err := c\\.HTTP\\.Get\\(rawURL\\)\\s*$"
+      - path: "^pkg/music/soundcloudapi/client\\.go$"
+        linters: [noctx]
+        source: "^\\s*resp, err := c\\.HTTP\\.Get\\(u\\.String\\(\\)\\)\\s*$"
+      - path: "^pkg/music/sources/radio/validator\\.go$"
+        linters: [noctx]
+        source: "^\\s*req, err := http\\.NewRequest\\(http\\.MethodHead, rawURL, nil\\)\\s*$"
+      - path: "^pkg/music/sources/youtube/playlist\\.go$"
+        linters: [noctx]
+        source: "^\\s*req, err := http\\.NewRequest\\(http\\.MethodPost, p\\.BaseURL\\+path\\+\"\\?prettyPrint=false\", bytes\\.NewReader\\(payload\\)\\)\\s*$"
+      - path: "^pkg/music/sources/youtube/search\\.go$"
+        linters: [noctx]
+        source: "^\\s*req, err := http\\.NewRequest\\(http\\.MethodPost, r\\.BaseURL\\+\"/youtubei/v1/search\\?prettyPrint=false\", bytes\\.NewReader\\(payload\\)\\)\\s*$"
 
 formatters:
   enable:

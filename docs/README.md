@@ -17,6 +17,7 @@ These pages describe the development source; each release bundles its own docs.
 ## Change or embed Melodix
 
 - [Conventions](conventions.md): local checks, extension steps and release workflow.
+- [Review gates](review.md): decide whether a change is needed and what evidence supports approval.
 - [Architecture](architecture.md): components, playback, recovery and persistence.
 - [Ownership](ownership.md): lifecycle and concurrency contracts and their checks.
 - [Go music library](../pkg/music/README.md): use the playback engine in another program.

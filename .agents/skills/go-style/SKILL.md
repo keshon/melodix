@@ -302,3 +302,6 @@ names, ownership, and no template tells. Before removing a branch, lock, or cach
 understand why it exists (validation, ordering, cancellation, persistence format,
 resource limits). Run `gofmt`, `go vet`, and affected tests; add `-race` when
 concurrency changed. Keep the diff focused.
+
+For a change review, apply the [review gates](../../../docs/review.md).
+Run the repository linter and report the checks actually completed.

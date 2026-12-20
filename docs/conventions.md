@@ -1,7 +1,8 @@
 # Conventions
 
-Run checks from the repository root. On Windows, `build.cmd check` runs vet, builds all packages, runs lint when
-installed, and runs race tests. Use `build.cmd fmt` to inspect formatting. The equivalent individual commands are
+Run checks from the repository root. On Windows, `build.cmd check` runs vet,
+builds all packages, runs lint, and runs race tests. Use `build.cmd fmt` to
+inspect formatting. The equivalent individual commands are
 under [Formatting & CI](#formatting--ci). Live playback needs the separate
 [manual checks](#manual-verification).
 
@@ -413,12 +414,14 @@ found that.
 
 ## Formatting & CI
 
+Read the [review gates](review.md) before approving a change.
+
 **[enforced: golangci]** Code is gofmt-clean and `go vet`-clean, and
-`.golangci.yml` passes with zero findings — the set is kept deliberately
-curated so a finding always means something. `exhaustive` is in it so a new
-player status or mode has to be placed in every switch over that type, not
-silently fall through them. `internal/conventions` runs as part of the same
-`go test ./...`.
+`.golangci.yml` passes with zero unexcluded findings. Static-analysis exceptions
+for existing context debt match individual source statements. Remove each
+exception when its associated lifetime is fixed.
+`exhaustive` checks switches over player statuses and modes when a new value
+is added. `internal/conventions` runs as part of `go test ./...`.
 
 The enforced checks are absolute: a violation anywhere fails the build. They
 used to ratchet against a recorded baseline, so that a rule could be adopted on
@@ -430,8 +433,8 @@ been removed. `git log` has them if a rule ever has to be adopted against real
 debt again; `golangci-lint run --new-from-merge-base=origin/main` does the same
 job line-exactly and off the shelf.
 
-On Windows, `conventions.bat` runs the checks. `build.cmd check` runs vet, build, optional lint and race tests.
-Use `build.cmd fmt` to inspect formatting; `check.bat` forwards to `build.cmd check`.
+On Windows, `conventions.bat` runs the checks. `build.cmd check` runs vet, build, lint and race tests.
+Use `build.cmd fmt` to inspect formatting.
 
 **[practice]** CI (`.github/workflows/build.yml`) runs vet, race tests, and
 lint on every push and PR, then cross-compiles all release targets.
